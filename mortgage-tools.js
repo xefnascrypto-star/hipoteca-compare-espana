@@ -124,6 +124,10 @@ if (typeof document !== 'undefined') {
     const result = document.getElementById(form.getAttribute('aria-controls'));
     const summary = result.querySelector('[role="status"]');
     const details = result.querySelector('.hc-details');
+    const heading = result.querySelector('.hc-result-title');
+    form.addEventListener('input', () => {
+      if (!heading.hidden) summary.textContent = 'Has cambiado los datos. Pulsa Calcular para actualizar estos resultados.';
+    });
     const calculate = calculators[form.dataset.calculator] || taxResult;
     form.addEventListener('submit', event => {
       event.preventDefault();
@@ -132,8 +136,11 @@ if (typeof document !== 'undefined') {
       ]));
       try {
         details.innerHTML = calculate(values);
-        summary.textContent = 'Cálculo actualizado.';
+        summary.textContent = '';
+        heading.hidden = false;
+        heading.focus();
       } catch (error) {
+        heading.hidden = true;
         details.replaceChildren();
         if (!(error instanceof RangeError)) throw error;
         summary.textContent = error.message;
@@ -180,6 +187,7 @@ function taxResult({ price, reference, region, property, special, manual, fees, 
   const protectedHome = special === 'protected';
   if (young && region !== 'cataluna') throw new RangeError('Este supuesto se calcula únicamente en Cataluña.');
   if (protectedHome && (!isNew || canary)) throw new RangeError('El IVA del 4 % solo se contempla para primera entrega en territorio IVA.');
+  if (protectedHome && manual == null) throw new RangeError('Introduce el tipo de AJD confirmado para la vivienda protegida. Si corresponde una exención o bonificación total, escribe 0.');
   const tariff = young ? (isNew ? 0 : 5) : manual ?? local?.[Number(isNew)];
   if (tariff == null) throw new RangeError('Introduce el tipo efectivo confirmado en la fuente fiscal de este territorio.');
   const localTax = isNew ? base * tariff / 100 : transferTax(base, tariff, region);
